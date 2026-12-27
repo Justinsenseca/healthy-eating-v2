@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Healthy Eating">
+<style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Healthy Eating</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* Layout: one full-screen stage; HUD pinned to the corners, food menu slides up as a sheet. Single bright daytime look by design. */
+:root{
+  --leaf:#2f8f4e; --leaf-deep:#1d5e33; --tomato:#ef5b3f; --tomato-deep:#b8361f;
+  --sun:#ffc93c; --sky:#cdeeff; --grass:#9bd77a; --paper:#fffaf0; --card:#ffffff;
+  --ink:#21352a; --muted:#5d7466; --line:#e3ead9; --night:#16214a;
+  --ok:#2f8f4e; --warn:#e6a100; --bad:#d6452b;
+  --display:'Bagel Fat One','Baloo 2',system-ui,sans-serif;
+  --body:'Baloo 2','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;
+  color-scheme: light;
+}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+#app{position:relative;height:100%;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+
+/* ---------- buttons ---------- */
+.btn{font-weight:800;font-size:1.25rem;padding:.7em 1.6em;border-radius:999px;background:var(--leaf);color:#fff;
+  box-shadow:0 6px 0 var(--leaf-deep);transition:transform .08s, box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--leaf-deep)}
+.btn.red{background:var(--tomato);box-shadow:0 6px 0 var(--tomato-deep)}
+.btn.red:active{box-shadow:0 2px 0 var(--tomato-deep)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 6px 0 var(--line)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.lang{display:flex;background:#fff;border-radius:999px;padding:4px;box-shadow:0 3px 0 rgba(0,0,0,.08);font-weight:800}
+.lang button{padding:.35em .9em;border-radius:999px;font-size:.95rem;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--leaf);color:#fff}
+
+/* ---------- cover ---------- */
+#cover{background:linear-gradient(165deg,#effbe2 0%,#cdeeb5 60%,#b6e39b 100%);align-items:center;justify-content:center}
+#foodbg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#foodbg span{position:absolute;line-height:1;animation:bob 6s ease-in-out infinite alternate;filter:drop-shadow(0 4px 3px rgba(0,60,20,.15))}
+@keyframes bob{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-14px) rotate(calc(var(--r) + 8deg))}}
+.cover-top{position:absolute;top:16px;left:16px;z-index:3;display:flex;align-items:center;gap:8px}
+.cover-top .tag{font-weight:800;color:var(--leaf-deep);font-size:.9rem}
+.title-card{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 32px 34px;
+  background:rgba(255,250,240,.88);border-radius:36px;box-shadow:0 18px 40px rgba(29,94,51,.22);margin:0 16px;max-width:640px}
+.title{font-family:var(--display);font-weight:400;font-size:clamp(3rem,10vw,6.4rem);line-height:.95;color:var(--tomato);
+  -webkit-text-stroke:6px #fff;paint-order:stroke fill;text-shadow:0 7px 0 var(--leaf-deep);letter-spacing:.01em;text-wrap:balance}
+.title .e2{color:var(--leaf)}
+.subtitle{font-weight:800;font-size:1.25rem;color:var(--leaf-deep)}
+.cover-note{font-size:.95rem;color:var(--muted);max-width:30ch}
+
+/* ---------- character select ---------- */
+#select{background:linear-gradient(180deg,var(--sky),#eaf8ff 70%,var(--grass) 70%);align-items:center;justify-content:center;gap:18px;padding-inline:16px}
+#select h2{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;text-align:center}
+#select p{color:var(--muted);text-align:center;margin-top:-10px}
+.picks{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.pick{background:#fff;border-radius:28px;padding:12px 12px 16px;width:min(200px,28vw);min-width:150px;box-shadow:0 8px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .12s}
+.pick:active{transform:scale(.96)}
+.pick svg{width:100%;height:auto;aspect-ratio:600/530}
+.pick b{font-size:1.3rem}
+.back{position:absolute;top:16px;left:16px}
+
+/* ---------- play stage ---------- */
+#play{background:var(--sky)}
+.sky{position:absolute;inset:0;transition:opacity 1.6s}
+.sky.day{background:linear-gradient(180deg,#bfe8ff 0%,#e6f7ff 62%,#a6dc84 62%,#8ccf6a 100%)}
+.sky.night{background:linear-gradient(180deg,#0e1736 0%,#26336a 62%,#2c4b3a 62%,#203a2d 100%);opacity:0}
+#play.is-night .sky.night{opacity:1}
+.sky.night{transition:opacity 2.4s}
+#play.is-night .advice{opacity:0}
+.advice{transition:opacity .8s}
+.sun{position:absolute;right:12%;top:12%;width:90px;height:90px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 18px rgba(255,201,60,.25);transition:transform 1.6s,opacity 1.6s}
+#play.is-night .sun{transform:translateY(160px);opacity:0}
+.moon{position:absolute;left:14%;top:10%;width:70px;height:70px;border-radius:50%;box-shadow:-18px 8px 0 0 #fff4c2;transform:translateY(-120px);opacity:0;transition:transform 1.6s,opacity 1.6s}
+#play.is-night .moon{transform:none;opacity:1}
+.stars i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;opacity:0;transition:opacity 2s}
+#play.is-night .stars i{opacity:.9}
+.hills{position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none}
+
+.hud{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 16px 0}
+.wcard{background:#fff;border-radius:22px;padding:10px 16px 12px;box-shadow:0 5px 0 rgba(0,0,0,.08);min-width:150px}
+.wcard .lbl{font-size:.85rem;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.wcard .num{font-size:2.4rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.wcard .num small{font-size:1rem;margin-left:4px;color:var(--muted)}
+.chip{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:.85rem;font-weight:800;color:#fff;background:var(--ok)}
+.wcard .range{font-size:.78rem;color:var(--muted);margin-top:4px}
+.daybox{background:#fff;border-radius:22px;padding:8px 14px;box-shadow:0 5px 0 rgba(0,0,0,.08);text-align:center}
+.daybox .d{font-weight:800;font-size:1.3rem}
+.meals{display:flex;gap:6px;justify-content:center;margin-top:2px}
+.meals span{font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--muted)}
+.meals span.now{background:var(--sun);color:var(--ink)}
+.meals span.done{background:#d7efd9;color:var(--leaf-deep);text-decoration:line-through}
+.hud-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.iconbtn{background:#fff;border-radius:999px;padding:.35em .9em;font-weight:800;font-size:.9rem;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+
+.stagewrap{position:relative;z-index:2;flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:0 16px}
+#hero{height:100%;max-height:600px;width:auto;max-width:min(620px,62%);aspect-ratio:600/530;flex:0 1 auto}
+#hero.hop svg{animation:hop .42s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+#bed{width:min(820px,92%);aspect-ratio:640/330;align-self:center;flex:none}
+.say{position:absolute;z-index:5;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:8px 16px;font-weight:800;font-size:clamp(1.1rem,2.6vw,1.5rem);white-space:nowrap;transform:translateX(-50%);animation:pop2 .25s ease-out;pointer-events:none}
+.say::after{content:"";position:absolute;left:50%;bottom:-14px;margin-left:-8px;border:8px solid transparent;border-top:12px solid var(--ink);border-bottom:0}
+.spark{position:absolute;z-index:6;pointer-events:none;font-size:1.8rem;animation:twinkle .9s ease-out forwards}
+@keyframes twinkle{0%{transform:scale(0) rotate(0);opacity:0}40%{transform:scale(1.3) rotate(40deg);opacity:1}100%{transform:scale(.6) rotate(90deg);opacity:0}}
+.exbig{position:absolute;z-index:6;font-size:4rem;pointer-events:none;animation:hop .42s ease-in-out infinite}
+.exlist .food .lv{font-size:.75rem;font-weight:800;padding:0 8px;border-radius:999px;color:#fff}
+.bottombar{gap:14px;flex-wrap:wrap}
+.btn.orange{background:#f39a2b;box-shadow:0 6px 0 #b86a10}
+.btn.orange:active{box-shadow:0 2px 0 #b86a10}
+.advice{align-self:center;background:#fff;border-radius:24px;padding:14px 18px;box-shadow:0 6px 0 rgba(0,0,0,.08);max-width:300px;min-width:0;position:relative}
+.advice h3{font-size:.85rem;color:var(--leaf);letter-spacing:.06em;font-weight:800;margin:0 0 4px}
+.advice p{margin:.25em 0;font-size:1rem;line-height:1.4}
+.advice::before{content:"";position:absolute;left:-12px;top:42%;border:8px solid transparent;border-right:12px solid #fff;border-left:0}
+.nightlabel{position:absolute;z-index:4;left:50%;top:24%;transform:translateX(-50%);font-weight:800;font-size:clamp(1.6rem,4vw,2.6rem);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .8s}
+.nightlabel.show{opacity:1}
+.zzz{position:absolute;z-index:4;font-weight:800;color:#fff;font-size:2rem;pointer-events:none;animation:zz 2.2s ease-out infinite;opacity:0}
+@keyframes zz{0%{transform:translate(0,0) scale(.6);opacity:0}30%{opacity:1}100%{transform:translate(40px,-80px) scale(1.2);opacity:0}}
+
+.bottombar{position:relative;z-index:3;display:flex;justify-content:center;padding:12px 16px 20px}
+.feed{font-size:1.5rem;padding:.75em 2.2em}
+
+/* ---------- menu sheet ---------- */
+.sheet{position:absolute;inset:0;z-index:10;background:rgba(20,40,25,.35);display:flex;align-items:flex-end}
+.sheet .panel{background:var(--paper);width:100%;height:92%;border-radius:28px 28px 0 0;display:flex;flex-direction:column;animation:up .28s ease-out;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet header{display:flex;align-items:center;gap:12px;padding:16px 16px 8px}
+.sheet header h2{font-size:1.5rem;font-weight:800;margin:0;white-space:nowrap}
+.sheet header .sub{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.sheet header .x{margin-left:auto;font-size:1.6rem;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 3px 0 var(--line);flex:none}
+.searchrow{padding:0 16px 8px}
+#q{width:100%;font:inherit;font-size:1.1rem;padding:.65em 1em .65em 2.6em;border-radius:999px;border:2px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%235d7466' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 14px center;color:var(--ink);-webkit-user-select:text;user-select:text}
+#q:focus{border-color:var(--leaf);outline:none}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;flex:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;padding:.45em 1em;border-radius:999px;background:#fff;font-weight:700;box-shadow:0 3px 0 var(--line);white-space:nowrap}
+.cats button[aria-pressed="true"]{background:var(--leaf);color:#fff;box-shadow:0 3px 0 var(--leaf-deep)}
+.count{padding:0 16px 6px;font-size:.85rem;color:var(--muted)}
+.grid{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;align-content:start}
+.food{background:#fff;border-radius:20px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+.food:active{transform:scale(.94)}
+.food .em{font-size:2.6rem;line-height:1.1}
+.food .nm{font-size:.92rem;font-weight:700;text-align:center;line-height:1.15;min-height:2.3em;display:flex;align-items:center}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+.plate{display:flex;align-items:center;gap:12px;padding:12px 16px 18px;background:#fff;border-top:2px solid var(--line)}
+.slots{display:flex;gap:8px;flex:1;min-width:0;align-items:center}
+.slot{width:62px;height:62px;border-radius:50%;background:var(--paper);border:3px dashed var(--line);display:grid;place-items:center;font-size:2rem;flex:none}
+.slot.full{border-style:solid;border-color:var(--grass);background:#f2fbe9}
+.plate .hint{color:var(--muted);font-size:.9rem;min-width:0}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fff;border-radius:18px;padding:10px 16px;font-weight:700;max-width:min(520px,calc(100% - 32px));text-align:center;animation:pop .2s ease-out;pointer-events:none}
+@keyframes pop{from{transform:translate(-50%,-10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+
+.fly{position:absolute;z-index:30;font-size:3rem;pointer-events:none}
+
+/* ---------- modal (morning report / end) ---------- */
+.modal{position:absolute;inset:0;z-index:40;background:rgba(20,40,25,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:var(--paper);border-radius:30px;padding:26px 26px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:pop2 .3s ease-out}
+@keyframes pop2{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.modal .big{font-size:3.6rem;line-height:1}
+.modal h2{font-size:2rem;font-weight:800;margin:.2em 0}
+.modal p{font-size:1.1rem;line-height:1.45;margin:.4em 0}
+.modal .delta{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.modal .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:41}
+.confetti span{position:absolute;top:-60px;font-size:2rem;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+
+@media (max-width:700px){
+  .advice{position:absolute;left:16px;right:16px;top:4px;max-width:none;padding:10px 14px}
+  .advice::before{display:none}
+  .advice p{font-size:.92rem}
+  #hero{max-width:100%;height:78%}
+  .wcard{min-width:120px;padding:8px 12px}
+  .wcard .num{font-size:1.9rem}
+  .slot{width:50px;height:50px;font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){
+  #foodbg span,.zzz{animation:none}
+  .sky,.sun,.moon{transition:none}
+}
+</style>
+
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ================= i18n ================= */
+const T = {
+  zh:{
+    subtitle:'10 天健康饮食挑战', start:'开始游戏', coverNote:'每天给小伙伴吃三顿饭，10 天后体重还健康就赢了！',
+    pick:'选一个小伙伴', pickSub:'你要照顾 TA 10 天，每天三顿饭', back:'‹ 返回',
+    day:'第 {d} 天', meals:['早餐','午餐','晚餐'], feed:'给{who}吃{meal}',
+    weight:'体重', unit:'斤', range:'健康范围 60–140 斤',
+    status:{starve:'太瘦了',thin:'偏瘦',ok:'健康',over:'超重',obese:'肥胖',danger:'危险'},
+    advisor:'营养小建议', menuTitle:'选{meal}', max:'最多 3 样', search:'搜索食物，比如：西兰花、汉堡、饺子',
+    found:'找到 {n} 种', none:'没找到，换个词试试', eat:'开吃！', plateHint:'点食物放进盘子，再点一下盘子里的可以拿掉',
+    plateFull:'盘子满了，先开吃吧', night:'第 {d} 天 · 晚安', morning:'早上好！',
+    mealW:'吃完饭体重 +{x} 斤，睡一觉还会再长哦',
+    wUp:'睡了一觉，体重 +{x} 斤', wDown:'睡了一觉，体重 −{x} 斤', wSame:'睡了一觉，体重没变', nowW:'现在 {w}',
+    mUp:'睡了一觉，身上的肌肉更结实了 💪', mDown:'肌肉变少了，多吃蔬菜和蛋白质吧', mSame:'肌肉没什么变化',
+    next:'开始第 {d} 天', win:'胜利！', winText:'10 天里你让{who}保持了健康体重：{w}。吃得真聪明！',
+    lose:'失败了', loseText:'{who}超过了 180 斤，太胖了！垃圾食品吃太多啦！', starveText:'{who}瘦到 50 斤以下，饿坏了！要好好吃饭呀。',
+    meh:'差一点', mehText:'10 天结束了，{who}的体重是 {w}，不在健康范围（60–140 斤）。再试一次吧！',
+    again:'再玩一次', home:'回到封面', restart:'重新开始', menu:'封面',
+    height:'身高', exercise:'去运动', exDone:'这顿饭前已经运动过了', exTitle:'选一项运动', exSub:'每顿饭前可以运动一次',
+    exing:'{name}中……', exAfter:'运动完了！今晚体重会减少一点，肌肉也更结实', lv:['','轻松','中等','激烈'],
+    sayHungry:'哎呀……我还要吃！', sayWeak:'好饿啊……没力气……', sayFull:'不能再吃啦，我受不了啦！', sayStrong:'真有力气啊！精神满满！', hUp:'还长高了 {x} 厘米！',
+    hint:{
+      V:'蔬菜：睡一觉会更强壮，还能长高 ⭐', F:'水果：长个子、有力气 ⭐',
+      W:'喝水喝茶：零热量，好习惯', P:'优质蛋白：长肌肉的好材料 💪', B:'家常菜：营养均衡，适量吃很好',
+      D:'奶制品：补钙，也能长肌肉', G:'主食：给身体能量，别吃太多', N:'坚果豆类：健康但有点油，少量就好',
+      J1:'有点油或有点甜，吃完加 2 斤，睡醒一共胖 5 斤', J2:'高油高糖！肚子要鼓起来了', J3:'超级垃圾食品！吃完肚子马上鼓起来 🎈'
+    },
+    adv:{
+      start:'每天三顿，坚持 10 天，体重保持在 60–140 斤就赢了！超过 180 斤或者低于 50 斤就输了。',
+      breakfast:'早餐可以来点鸡蛋、牛奶、燕麦粥或豆浆。', lunch:'午餐记得一荤一素，再加一点主食。', dinner:'晚餐吃清淡一点，睡得更香。',
+      over:'{who}已经超重了，多吃蔬菜和鱼，少吃油炸的。', obese:'太胖了！多吃蔬菜、水果，喝水不喝饮料。',
+      danger:'危险！再胖下去就要超过 180 斤了，赶紧吃清淡的！', starve:'快饿坏了！赶紧多吃点饭，先别运动了！', thin:'{who}有点瘦，可以多吃点主食和蛋白质。',
+      junkY:'昨天吃了好多垃圾食品，今天换点健康的吧。', bloat:'肚子已经鼓起来了，这顿别再吃炸鸡汉堡啦。',
+      strong:'肌肉很结实！继续多吃蔬菜和蛋白质。', weak:'多吃蔬菜、鸡蛋、鱼，{who}会变强壮。',
+      lastDay:'最后一天了，坚持住！', ex:'超重了就去运动一下，能帮助减肥。'
+    },
+    cats:{all:'全部',breakfast:'早餐',fast:'快餐',chinese:'中餐',western:'西餐',asian:'日韩东南亚',veg:'蔬菜',fruit:'水果',meat:'肉蛋',sea:'海鲜',staple:'主食',snack:'零食甜点',drink:'饮料',dairy:'奶制品',nuts:'坚果豆类'}
+  },
+  en:{
+    subtitle:'The 10-Day Food Challenge', start:'Start Game', coverNote:'Feed your buddy three meals a day. Stay at a healthy weight for 10 days to win!',
+    pick:'Choose your buddy', pickSub:'You will feed them three meals a day for 10 days', back:'‹ Back',
+    day:'Day {d}', meals:['Breakfast','Lunch','Dinner'], feed:'Feed {who} {meal}',
+    weight:'WEIGHT', unit:'kg', range:'Healthy: 30–70 kg',
+    status:{starve:'Too thin',thin:'Underweight',ok:'Healthy',over:'Overweight',obese:'Obese',danger:'Danger'},
+    advisor:'NUTRITION TIPS', menuTitle:'Pick {meal}', max:'Up to 3 items', search:'Search food, e.g. broccoli, burger',
+    found:'{n} foods', none:'Nothing found. Try another word.', eat:'Eat!', plateHint:'Tap food to add it. Tap the plate to remove.',
+    plateFull:'The plate is full. Time to eat!', night:'Day {d} · Good night', morning:'Good morning!',
+    mealW:'After the meal: +{x} kg. More will show up after sleep!',
+    wUp:'Overnight: weight +{x} kg', wDown:'Overnight: weight −{x} kg', wSame:'Overnight: weight did not change', nowW:'Now {w}',
+    mUp:'After a good sleep, the muscles got stronger 💪', mDown:'Lost some muscle. Eat more veggies and protein.', mSame:'Muscles about the same',
+    next:'Start Day {d}', win:'You win!', winText:'For 10 days you kept {who} at a healthy weight: {w}. Smart eating!',
+    lose:'Game over', loseText:'{who} went over 90 kg. Way too heavy! Too much junk food!', starveText:'{who} dropped below 25 kg and is starving! Eat proper meals.',
+    meh:'So close', mehText:'10 days are over. {who} weighs {w}, outside the healthy range (30–70 kg). Try again!',
+    again:'Play again', home:'Back to cover', restart:'Restart', menu:'Cover',
+    height:'Height', exercise:'Exercise', exDone:'Already exercised before this meal', exTitle:'Pick an exercise', exSub:'One exercise before each meal',
+    exing:'{name}...', exAfter:'Nice workout! A bit of weight comes off tonight, and muscles get stronger', lv:['','Easy','Medium','Hard'],
+    sayHungry:'Ohh... I want more food!', sayWeak:'So hungry... no energy...', sayFull:'No more food! I can\'t take it!', sayStrong:'I feel so strong! Full of energy!', hUp:'Grew {x} cm taller too!',
+    hint:{
+      V:'Veggies: stronger and taller after sleep ⭐', F:'Fruit: helps you grow and feel strong ⭐',
+      W:'Water and tea: zero calories. Good habit!', P:'Lean protein: great for building muscle 💪', B:'Home-style dish: balanced, fine in normal amounts',
+      D:'Dairy: calcium and protein for muscles', G:'Staple food: energy for the body. Don\'t overdo it', N:'Nuts and beans: healthy but oily. A little is enough',
+      J1:'A bit oily or sweet. +1 kg now, +2.5 kg in total after sleep', J2:'High fat and sugar! The belly will puff up', J3:'Super junk food! The belly puffs up right away 🎈'
+    },
+    adv:{
+      start:'Three meals a day for 10 days. Stay between 30 and 70 kg to win! Over 90 kg or under 25 kg and you lose.',
+      breakfast:'For breakfast try eggs, milk, oatmeal or soy milk.', lunch:'For lunch: some meat or fish, some veggies, a little rice or bread.', dinner:'Keep dinner light for a better sleep.',
+      over:'{who} is overweight. More veggies and fish, less fried food.', obese:'Too heavy! Eat veggies and fruit, drink water instead of soda.',
+      danger:'Danger! Close to 90 kg. Switch to light, healthy food now!', starve:'Starving! Eat more and skip exercise for now!', thin:'{who} is a bit thin. Add some staples and protein.',
+      junkY:'Lots of junk food yesterday. Try something healthy today.', bloat:'The belly is already puffed up. No more burgers this meal!',
+      strong:'Strong muscles! Keep eating veggies and protein.', weak:'Veggies, eggs and fish will make {who} stronger.',
+      lastDay:'Last day. Hang in there!', ex:'Overweight? Go exercise, it helps lose weight.'
+    },
+    cats:{all:'All',breakfast:'Breakfast',fast:'Fast food',chinese:'Chinese',western:'Western',asian:'Asian',veg:'Vegetables',fruit:'Fruit',meat:'Meat & eggs',sea:'Seafood',staple:'Staples',snack:'Snacks & sweets',drink:'Drinks',dairy:'Dairy',nuts:'Nuts & beans'}
+  }
+};
+const CAT_ICON = {all:'🍽️',breakfast:'🥣',fast:'🍔',chinese:'🥢',western:'🍝',asian:'🍣',veg:'🥦',fruit:'🍎',meat:'🥩',sea:'🦐',staple:'🍚',snack:'🍩',drink:'🥤',dairy:'🥛',nuts:'🥜'};
+
+/* ================= food data: emoji|中文|English|type =================
+   V veg · F fruit · W water/tea · P lean protein · B balanced dish · D dairy
+   G staple · N nuts · J1 a bit junky · J2 junk · J3 very junky            */
+const RAW = {
+breakfast:`🥛|豆浆|Soy Milk|D
+🥖|油条|Fried Dough Stick|J2
+🫓|煎饼果子|Jianbing Crepe|B
+🥟|肉包子|Pork Bun|B
+🥟|菜包子|Veggie Bun|B
+🥚|茶叶蛋|Tea Egg|P
+🥣|豆腐脑|Tofu Pudding|B
+🍳|鸡蛋灌饼|Egg-filled Pancake|J1
+🥣|麦片牛奶|Cereal with Milk|G
+🥞|鸡蛋饼|Egg Crepe|B
+🥪|早餐三明治|Breakfast Sandwich|B
+🥣|八宝粥|Eight-treasure Porridge|G
+🍳|英式全早餐|Full English Breakfast|J2
+🥣|皮蛋瘦肉粥|Century Egg Congee|B
+🍠|蒸红薯|Steamed Sweet Potato|G
+🥯|贝果|Bagel|G
+🍳|水煮蛋|Boiled Egg|P
+🥣|燕麦粥|Oatmeal|G
+🥐|牛角包|Croissant|J1
+🧇|华夫饼|Waffles|J2
+🥞|糖浆松饼|Pancakes with Syrup|J2
+🍞|法式吐司|French Toast|J1
+🫓|手抓饼|Flaky Pancake|J1
+🥟|烧卖|Shumai|B`,
+fast:`🍔|汉堡|Hamburger|J3
+🍔|双层芝士汉堡|Double Cheeseburger|J3
+🍔|超大汉堡|Giant Burger|J3
+🍔|鸡腿堡|Chicken Burger|J3
+🥓|培根芝士堡|Bacon Cheeseburger|J3
+🍟|薯条|French Fries|J2
+🍟|大份薯条|Large Fries|J3
+🍗|炸鸡腿|Fried Drumstick|J3
+🍗|炸鸡翅|Fried Wings|J3
+🍗|鸡块|Chicken Nuggets|J2
+🍗|鸡米花|Popcorn Chicken|J2
+🌭|热狗|Hot Dog|J2
+🍕|披萨|Pizza|J2
+🍕|芝士披萨|Cheese Pizza|J2
+🍕|香肠披萨|Pepperoni Pizza|J3
+🌮|塔可|Taco|J1
+🌯|墨西哥卷饼|Burrito|J1
+🥪|炸鸡三明治|Fried Chicken Sandwich|J2
+🍤|炸虾|Fried Shrimp|J2
+🧅|洋葱圈|Onion Rings|J2
+🍔|汉堡套餐|Burger Combo Meal|J3
+🍦|甜筒|Ice Cream Cone|J2
+🥧|炸苹果派|Fried Apple Pie|J2
+🥙|烤肉卷|Kebab Wrap|J1
+🧀|芝士条|Cheese Sticks|J2
+🌶️|辣翅|Spicy Wings|J3`,
+chinese:`🍅|番茄炒蛋|Tomato & Egg Stir-fry|B
+🥬|清炒小白菜|Stir-fried Bok Choy|V
+🥦|蒜蓉西兰花|Garlic Broccoli|V
+🐟|清蒸鱼|Steamed Fish|P
+🍲|麻婆豆腐|Mapo Tofu|B
+🍗|宫保鸡丁|Kung Pao Chicken|B
+🍖|红烧肉|Braised Pork Belly|J1
+🥩|糖醋里脊|Sweet & Sour Pork|J1
+🍖|糖醋排骨|Sweet & Sour Ribs|J1
+🦆|北京烤鸭|Peking Duck|J1
+🥟|饺子|Dumplings|B
+🥟|小笼包|Soup Dumplings|B
+🥟|煎饺|Pan-fried Dumplings|J1
+🥟|生煎包|Pan-fried Buns|J1
+🍜|牛肉面|Beef Noodle Soup|B
+🍜|兰州拉面|Lanzhou Hand-pulled Noodles|B
+🍝|炸酱面|Zhajiang Noodles|G
+🍚|扬州炒饭|Yangzhou Fried Rice|J1
+🍳|蛋炒饭|Egg Fried Rice|J1
+🍲|火锅|Hot Pot|B
+🌶️|麻辣烫|Malatang|B
+🍢|烤串|BBQ Skewers|J1
+🍲|酸辣汤|Hot & Sour Soup|B
+🥣|西红柿蛋汤|Tomato Egg Soup|B
+🥬|手撕包菜|Hand-torn Cabbage|V
+🍆|鱼香茄子|Yuxiang Eggplant|B
+🥒|拍黄瓜|Smashed Cucumber|V
+🥔|酸辣土豆丝|Spicy Shredded Potato|B
+🫑|青椒肉丝|Pork with Green Pepper|B
+🍳|木须肉|Moo Shu Pork|B
+🐟|水煮鱼|Sichuan Boiled Fish|J1
+🍖|回锅肉|Twice-cooked Pork|J1
+🦐|白灼虾|Boiled Shrimp|P
+🍗|白切鸡|Poached Chicken|P
+🍗|可乐鸡翅|Cola Chicken Wings|J1
+🍆|地三鲜|Di San Xian|J1
+🥘|大盘鸡|Big Plate Chicken|B
+🍲|酸菜鱼|Pickled Cabbage Fish|B
+🍄|凉拌木耳|Wood Ear Salad|V
+🌽|松仁玉米|Corn with Pine Nuts|B
+🍤|油焖大虾|Braised Prawns|B
+🥩|锅包肉|Crispy Sweet & Sour Pork|J2
+🍠|拔丝地瓜|Candied Sweet Potato|J2
+🍜|螺蛳粉|Luosifen|J1
+🍜|热干面|Hot Dry Noodles|J1
+🦀|香辣蟹|Spicy Crab|B
+🥬|蚝油生菜|Lettuce in Oyster Sauce|V
+🍲|冬瓜排骨汤|Winter Melon Rib Soup|B
+🥚|蒸水蛋|Steamed Egg Custard|P
+🍖|东坡肉|Dongpo Pork|J2
+🍗|口水鸡|Mouthwatering Chicken|B
+🍜|过桥米线|Crossing-the-bridge Noodles|B`,
+western:`🥩|牛排|Steak|B
+🍝|肉酱意面|Spaghetti Bolognese|B
+🍝|奶油培根意面|Carbonara|J1
+🥗|凯撒沙拉|Caesar Salad|B
+🥗|蔬菜沙拉|Garden Salad|V
+🍲|罗宋汤|Borscht|B
+🥣|奶油蘑菇汤|Cream of Mushroom Soup|J1
+🐟|烤三文鱼|Grilled Salmon|P
+🍗|烤鸡胸|Grilled Chicken Breast|P
+🥪|全麦三明治|Whole-wheat Sandwich|G
+🍖|烤猪肋排|BBQ Ribs|J1
+🧀|芝士焗饭|Cheese Baked Rice|J1
+🥘|西班牙海鲜饭|Paella|B
+🥘|炖牛肉|Beef Stew|B
+🫕|千层面|Lasagna|J1
+🥔|土豆泥|Mashed Potatoes|G
+🐟|炸鱼薯条|Fish & Chips|J3
+🧀|芝士通心粉|Mac & Cheese|J2
+🥗|金枪鱼沙拉|Tuna Salad|P
+🍲|南瓜汤|Pumpkin Soup|V
+🥩|烤羊排|Roast Lamb Chops|B
+🍗|烤火鸡|Roast Turkey|P`,
+asian:`🍣|寿司|Sushi|B
+🍣|三文鱼刺身|Salmon Sashimi|P
+🍙|饭团|Rice Ball|G
+🍜|日式拉面|Ramen|J1
+🍛|日式咖喱饭|Japanese Curry Rice|J1
+🍤|天妇罗|Tempura|J2
+🍱|便当|Bento Box|B
+🍲|味噌汤|Miso Soup|B
+🍥|乌冬面|Udon|G
+🍗|日式炸鸡|Karaage|J2
+🥩|韩式烤肉|Korean BBQ|B
+🍚|石锅拌饭|Bibimbap|B
+🌶️|韩国泡菜|Kimchi|V
+🍗|韩式炸鸡|Korean Fried Chicken|J3
+🍢|炒年糕|Tteokbokki|J1
+🍜|泡面|Instant Noodles|J2
+🍘|仙贝|Rice Crackers|J1
+🍡|日式团子|Dango|J1
+🥟|日式煎饺|Gyoza|J1
+🍲|部队锅|Army Stew|J2
+🥘|大酱汤|Soybean Paste Stew|B
+🍜|荞麦面|Soba Noodles|G
+🍛|印度咖喱|Indian Curry|B
+🍜|越南河粉|Pho|B
+🥗|青木瓜沙拉|Green Papaya Salad|V
+🍝|泰式炒河粉|Pad Thai|J1
+🍲|冬阴功汤|Tom Yum Soup|B
+🍢|沙爹烤串|Satay Skewers|J1`,
+veg:`🥦|西兰花|Broccoli|V
+🥕|胡萝卜|Carrot|V
+🥬|菠菜|Spinach|V
+🥬|生菜|Lettuce|V
+🥬|大白菜|Napa Cabbage|V
+🥬|卷心菜|Cabbage|V
+🥬|羽衣甘蓝|Kale|V
+🥬|空心菜|Water Spinach|V
+🥬|芹菜|Celery|V
+🥒|黄瓜|Cucumber|V
+🍅|番茄|Tomato|V
+🍅|小番茄|Cherry Tomatoes|V
+🍆|茄子|Eggplant|V
+🫑|青椒|Green Pepper|V
+🫑|彩椒|Bell Pepper|V
+🌶️|辣椒|Chili Pepper|V
+🌽|玉米|Corn|V
+🧅|洋葱|Onion|V
+🧄|大蒜|Garlic|V
+🍄|蘑菇|Mushroom|V
+🍄|香菇|Shiitake|V
+🍄|金针菇|Enoki Mushroom|V
+🎃|南瓜|Pumpkin|V
+🥒|丝瓜|Loofah|V
+🥒|苦瓜|Bitter Melon|V
+🥒|西葫芦|Zucchini|V
+🌿|四季豆|Green Beans|V
+🌿|豌豆|Peas|V
+🥕|白萝卜|Daikon Radish|V
+🌿|香菜|Cilantro|V
+🌱|豆芽|Bean Sprouts|V
+🥦|花菜|Cauliflower|V
+🎋|竹笋|Bamboo Shoots|V
+🥔|莲藕|Lotus Root|V
+🌿|芦笋|Asparagus|V
+🌿|秋葵|Okra|V
+🥑|牛油果|Avocado|V
+🥔|山药|Chinese Yam|V
+🥬|油麦菜|Indian Lettuce|V
+🌿|韭菜|Chinese Chives|V`,
+fruit:`🍎|苹果|Apple|F
+🍏|青苹果|Green Apple|F
+🍌|香蕉|Banana|F
+🍊|橙子|Orange|F
+🍊|橘子|Mandarin|F
+🍇|葡萄|Grapes|F
+🍓|草莓|Strawberry|F
+🍉|西瓜|Watermelon|F
+🍑|桃子|Peach|F
+🍐|梨|Pear|F
+🍍|菠萝|Pineapple|F
+🥭|芒果|Mango|F
+🥝|猕猴桃|Kiwi|F
+🍒|樱桃|Cherries|F
+🫐|蓝莓|Blueberries|F
+🍋|柠檬|Lemon|F
+🍈|哈密瓜|Cantaloupe|F
+🥥|椰子|Coconut|F
+🍓|树莓|Raspberries|F
+🍑|李子|Plum|F
+🍊|柚子|Pomelo|F
+🌺|火龙果|Dragon Fruit|F
+🍒|荔枝|Lychee|F
+🍎|石榴|Pomegranate|F
+🍅|柿子|Persimmon|F
+🍑|杏|Apricot|F
+🍈|榴莲|Durian|F
+🍇|山竹|Mangosteen|F
+🍒|龙眼|Longan|F
+🍐|枇杷|Loquat|F`,
+meat:`🥚|水煮鸡蛋|Hard-boiled Egg|P
+🍳|煎鸡蛋|Fried Egg|B
+🍗|鸡胸肉|Chicken Breast|P
+🍗|鸡腿肉|Chicken Thigh|B
+🥩|瘦牛肉|Lean Beef|P
+🥩|猪瘦肉|Lean Pork|P
+🥓|培根|Bacon|J2
+🌭|香肠|Sausage|J2
+🍖|羊肉|Lamb|B
+🦃|火鸡肉|Turkey|P
+🥫|午餐肉|Luncheon Meat|J2
+🦆|鸭肉|Duck|B
+🍖|卤肥肠|Braised Pork Intestine|J2
+🍗|卤鸡爪|Braised Chicken Feet|B
+🥚|鹌鹑蛋|Quail Eggs|P
+🥓|牛肉干|Beef Jerky|B
+🍖|火腿|Ham|J1
+🍖|肥牛片|Fatty Beef Slices|J1
+🍖|烤猪蹄|Roast Pig Trotter|J2`,
+sea:`🐟|三文鱼|Salmon|P
+🐟|鳕鱼|Cod|P
+🐟|鲈鱼|Sea Bass|P
+🐟|带鱼|Hairtail Fish|P
+🐟|金枪鱼|Tuna|P
+🦐|虾|Shrimp|P
+🦞|龙虾|Lobster|P
+🦀|螃蟹|Crab|P
+🦑|鱿鱼|Squid|P
+🐙|章鱼|Octopus|P
+🦪|生蚝|Oyster|P
+🐚|扇贝|Scallop|P
+🐚|蛤蜊|Clams|P
+🦑|炸鱿鱼圈|Fried Calamari|J2
+🍢|鱼丸|Fish Balls|B
+🍤|虾饺|Shrimp Dumplings|B
+🌊|海带|Kelp|V
+🌿|紫菜|Seaweed|V
+🐟|烤鱼|Grilled Fish|B
+🦐|小龙虾|Crayfish|B`,
+staple:`🍚|白米饭|White Rice|G
+🍚|糙米饭|Brown Rice|G
+🍙|紫米饭|Purple Rice|G
+🥣|白粥|Rice Porridge|G
+🥣|小米粥|Millet Porridge|G
+🍞|白面包|White Bread|G
+🍞|全麦面包|Whole-wheat Bread|G
+🫓|馒头|Steamed Bun|G
+🍜|面条|Noodles|G
+🫓|烙饼|Flatbread|G
+🌽|玉米棒|Corn on the Cob|G
+🍠|烤红薯|Baked Sweet Potato|G
+🥔|煮土豆|Boiled Potato|G
+🍝|意大利面|Pasta|G
+🫓|葱油饼|Scallion Pancake|J1
+🥖|法棍|Baguette|G
+🍘|年糕|Rice Cake|G
+🫓|花卷|Steamed Twisted Roll|G
+🍜|米粉|Rice Noodles|G
+🥖|油饼|Fried Flatbread|J2`,
+snack:`🍫|巧克力|Chocolate|J2
+🍬|糖果|Candy|J2
+🍭|棒棒糖|Lollipop|J2
+🍩|甜甜圈|Donut|J3
+🎂|生日蛋糕|Birthday Cake|J3
+🍰|奶油蛋糕|Cream Cake|J3
+🧁|纸杯蛋糕|Cupcake|J2
+🍪|饼干|Cookies|J2
+🍿|爆米花|Popcorn|J1
+🥨|椒盐卷饼|Pretzel|J1
+🍦|冰淇淋|Ice Cream|J2
+🍨|圣代|Sundae|J3
+🍧|刨冰|Shaved Ice|J1
+🥧|蛋挞|Egg Tart|J2
+🍮|布丁|Pudding|J1
+🌶️|辣条|Spicy Gluten Strips|J2
+🥔|薯片|Potato Chips|J2
+🍤|虾条|Shrimp Chips|J2
+🥮|月饼|Mooncake|J2
+🍯|蜂蜜|Honey|J1
+🍫|谷物能量棒|Granola Bar|J1
+🍡|麻薯|Mochi|J1
+🥠|幸运饼干|Fortune Cookie|J1
+🍬|软糖|Gummy Candy|J2
+🍦|雪糕|Popsicle|J1
+🥧|苹果派|Apple Pie|J2
+🍪|夹心饼干|Sandwich Cookies|J2
+🍰|芝士蛋糕|Cheesecake|J3
+🍬|棉花糖|Marshmallows|J2
+🍡|冰糖葫芦|Candied Hawthorn|J1`,
+drink:`💧|白开水|Water|W
+🍵|绿茶|Green Tea|W
+🍵|无糖乌龙茶|Unsweetened Oolong Tea|W
+🫖|菊花茶|Chrysanthemum Tea|W
+🍋|柠檬水|Lemon Water|W
+☕|黑咖啡|Black Coffee|W
+🥤|可乐|Cola|J2
+🥤|汽水|Soda|J2
+🧋|珍珠奶茶|Bubble Tea|J3
+🧃|果汁饮料|Juice Drink|J1
+🍊|鲜榨橙汁|Fresh Orange Juice|F
+☕|拿铁|Latte|D
+🥤|奶昔|Milkshake|J3
+⚡|能量饮料|Energy Drink|J2
+🥥|椰子水|Coconut Water|F
+🍫|热巧克力|Hot Chocolate|J2
+🍓|水果冰沙|Fruit Smoothie|F
+🥭|杨枝甘露|Mango Pomelo Sago|J1
+🧋|奶盖茶|Cheese Foam Tea|J3
+🍹|冰镇酸梅汤|Sour Plum Drink|J1`,
+dairy:`🥛|牛奶|Milk|D
+🥛|脱脂牛奶|Skim Milk|D
+🥣|酸奶|Yogurt|D
+🥣|无糖酸奶|Plain Yogurt|D
+🧀|奶酪|Cheese|B
+🧈|黄油|Butter|J1
+🍦|奶油|Whipped Cream|J2
+🥛|羊奶|Goat Milk|D
+🥛|甜酸奶饮料|Sweet Yogurt Drink|J1
+🥛|奶粉冲饮|Milk Powder Drink|D`,
+nuts:`🥜|花生|Peanuts|N
+🌰|栗子|Chestnuts|N
+🌰|核桃|Walnuts|N
+🌰|杏仁|Almonds|N
+🥜|腰果|Cashews|N
+🌰|开心果|Pistachios|N
+🌻|瓜子|Sunflower Seeds|N
+🫘|黄豆|Soybeans|P
+🫘|红豆|Red Beans|G
+🫘|绿豆|Mung Beans|G
+🧈|豆腐|Tofu|P
+🫘|毛豆|Edamame|P
+🥜|花生酱|Peanut Butter|N
+🫘|鹰嘴豆|Chickpeas|P
+🫘|黑豆|Black Beans|P
+🥜|炸花生米|Fried Peanuts|J1`
+};
+const FOODS = [];
+for (const [cat, block] of Object.entries(RAW)) {
+  block.trim().split('\n').forEach((line, i) => {
+    const [em, zh, en, type] = line.split('|');
+    FOODS.push({ id: cat + i, cat, em, zh, en, type });
+  });
+}
+const CATS = ['all', ...Object.keys(RAW)];
+
+/* effect of each food type: weight change (jin), muscle, height (cm), instant belly bloat.
+   A small part of the weight shows up right after eating (at most MEAL_CAP jin per meal: 1, or 2 if the plate
+   has junk food); the rest is added overnight. Every night the body also burns METABOLISM jin. */
+const EFFECT = {
+  V:{w:.2, m:3, h:.35}, F:{w:.2, m:1.5, h:.35}, W:{w:0, m:0},
+  P:{w:.3, m:4, h:.3}, D:{w:.5, m:2, h:.3}, B:{w:1, m:2}, G:{w:1.5, m:.5}, N:{w:1, m:1},
+  J1:{w:5, m:0, bloat:.15}, J2:{w:6, m:-1, bloat:.3}, J3:{w:7, m:-2, bloat:.45}
+};
+const METABOLISM = 3;
+const MEAL_CAP = plate => plate.some(f => f.type[0] === 'J') ? 2 : 1;
+const JUNK = t => t === 'J2' || t === 'J3';
+const HEALTHY = t => t === 'V' || t === 'F' || t === 'P' || t === 'D';
+/* exercise: emoji|中文|English|level(1-3) */
+const EXERCISES = `🚶|散步|Walking|1
+🧘|瑜伽|Yoga|1
+🏓|打乒乓球|Table Tennis|2
+💃|跳舞|Dancing|2
+🚴|骑自行车|Cycling|2
+🏸|打羽毛球|Badminton|2
+💪|做俯卧撑|Push-ups|2
+⛰️|爬山|Hiking|2
+🛹|滑板|Skateboarding|2
+🏃|跑步|Running|3
+🏊|游泳|Swimming|3
+⚽|踢足球|Soccer|3
+🏀|打篮球|Basketball|3
+🪢|跳绳|Jump Rope|3
+🎾|打网球|Tennis|3
+🧗|攀岩|Rock Climbing|3`.split('\n').map(l => { const [em, zh, en, lv] = l.split('|'); return { em, zh, en, lv: +lv }; });
+const EX_EFFECT = { 1:{w:-1, m:1}, 2:{w:-2, m:2}, 3:{w:-3, m:3} };
+
+/* ================= characters ================= */
+const LOOKS = {
+  pete:{name:{zh:'皮特',en:'Pete'}, pro:{zh:'皮特',en:'Pete'}, skin:'#f6c9a0', hair:'#2b2522', shirt:'#ef5b3f', shirt2:'#f37d65', pants:'#3b5ca8', shoe:'#2b2522', style:'spiky'},
+  lily:{name:{zh:'莉莉',en:'Lily'}, pro:{zh:'莉莉',en:'Lily'}, skin:'#fbd5b5', hair:'#7a4a2a', shirt:'#8a5bd6', shirt2:'#a47ee3', pants:'#2f3b55', shoe:'#d6452b', style:'pony'},
+  jack:{name:{zh:'杰克',en:'Jack'}, pro:{zh:'杰克',en:'Jack'}, skin:'#c98b5e', hair:'#1e1a17', shirt:'#2f8f4e', shirt2:'#4aa866', pants:'#5a4632', shoe:'#ffffff', style:'curly'}
+};
+
+/* ================= state ================= */
+let lang = 'zh';
+try { const s = localStorage.getItem('he-lang'); if (s === 'en' || s === 'zh') lang = s; } catch (e) {}
+const S = { screen:'cover', look:'pete', day:1, meal:0, weight:80, muscle:20, height:140, bloat:0, pendW:0, pendM:0, pendH:0, exDone:false, inBed:false,
+  todayJunk:0, todayHealthy:0, yJunk:0, plate:[], cat:'all', q:'' };
+let vis = { f:0, th:0, m:.2, b:0, h:0, sleep:0, chew:0 };
+
+const $ = s => document.querySelector(s);
+const app = $('#app');
+function t(key, vars) {
+  let v = key.split('.').reduce((o, k) => o?.[k], T[lang]);
+  if (typeof v === 'string' && vars) v = v.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  return v;
+}
+const who = () => LOOKS[S.look].pro[lang];
+const fname = f => lang === 'zh' ? f.zh : f.en;
+const fmtW = w => lang === 'zh' ? Math.round(w) : Math.round(w / 2);
+const fmtWU = w => fmtW(w) + ' ' + t('unit');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function status(w) {
+  if (w < 55) return ['starve', 'var(--bad)'];
+  if (w < 60) return ['thin', 'var(--warn)'];
+  if (w <= 140) return ['ok', 'var(--ok)'];
+  if (w <= 160) return ['over', 'var(--warn)'];
+  if (w < 172) return ['obese', '#e57a1f'];
+  return ['danger', '#a3141b'];
+  if (w <= 300) return ['obese', '#e57a1f'];
+  if (w < 420) return ['severe', 'var(--bad)'];
+  return ['danger', '#a3141b'];
+}
+const visFrom = (w, m, b, ht = 140) => ({ f: clamp((w - 90) / 90, 0, 1), th: clamp((80 - w) / 30, 0, 1), m: clamp(m / 100, 0, 1), b: clamp(b, 0, 1), h: clamp((ht - 140) / 40, 0, 1) });
+
+/* ================= character drawing ================= */
+/* shared SVG defs: outline filter + per-look gradients (one copy for the whole page) */
+const OL = '#3a2a22';
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k));
+  return '#' + ch.map(c => c.toString(16).padStart(2, '0')).join('');
+}
+(function installDefs() {
+  let g = '';
+  for (const [k, L] of Object.entries(LOOKS)) {
+    g += `<linearGradient id="sh-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(L.shirt, .22)}"/><stop offset=".55" stop-color="${L.shirt}"/><stop offset="1" stop-color="${shade(L.shirt, -.22)}"/></linearGradient>`;
+    g += `<radialGradient id="be-${k}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="${shade(L.shirt, .35)}"/><stop offset=".6" stop-color="${L.shirt}"/><stop offset="1" stop-color="${shade(L.shirt, -.2)}"/></radialGradient>`;
+    g += `<radialGradient id="sk-${k}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${shade(L.skin, .18)}"/><stop offset=".7" stop-color="${L.skin}"/><stop offset="1" stop-color="${shade(L.skin, -.12)}"/></radialGradient>`;
+    g += `<linearGradient id="sl-${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(L.skin, .12)}"/><stop offset=".6" stop-color="${L.skin}"/><stop offset="1" stop-color="${shade(L.skin, -.14)}"/></linearGradient>`;
+    g += `<linearGradient id="pa-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(L.pants, .15)}"/><stop offset="1" stop-color="${shade(L.pants, -.2)}"/></linearGradient>`;
+    g += `<linearGradient id="ha-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(L.hair, .25)}"/><stop offset="1" stop-color="${L.hair}"/></linearGradient>`;
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
+  svg.style.position = 'absolute';
+  svg.innerHTML = `<defs>
+    <filter id="ol" x="-20%" y="-20%" width="140%" height="140%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="d"/>
+      <feFlood flood-color="${OL}"/><feComposite in2="d" operator="in" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>${g}</defs>`;
+  document.body.prepend(svg);
+})();
+
+let lastScale = 1;
+function charSVG(p, look) {
+  const L = LOOKS[look];
+  const f = p.f, m = p.m, b = p.b, th = p.th;
+  const cx = 200;
+  const sw = 44 + m * 16 + f * 42 - th * 14;
+  const bw = 42 + f * 150 + b * 44 - th * 16;
+  const hw = 40 + f * 72 - th * 12;
+  const sy = 212, hy = 345;
+  const hr = 56 + f * 14;
+  const hcy = 128 - f * 4;
+  const gap = 20 + f * 34;
+  const lw = 26 + f * 36 + m * 6 - th * 9;
+  const armT = 18 + f * 24 + m * 5 - th * 7;
+  let handX = Math.max(sw + 16 + f * 36 + b * 12, bw * .92 + armT * .55);
+  let handY = 322 - f * 8;
+  if (p.pose === 'rub') { handX = Math.max(26, bw * .32) + (p.rubK ? 12 : -4); handY = 292 + f * 8 + (p.rubK ? 6 : -2); }
+  if (p.pose === 'flex') { handX = sw + 34 + f * 20; handY = sy - 46; }
+  const bicep = armT / 2 + m * 11;
+  const SH = `url(#sh-${look})`, BE = `url(#be-${look})`, SK = `url(#sk-${look})`, SL = `url(#sl-${look})`, PA = `url(#pa-${look})`, HA = `url(#ha-${look})`;
+  const line = (d, w = 3, c = 'rgba(58,42,34,.55)') => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let s = '';
+  // shadow
+  if (!p.bed) s += `<ellipse cx="${cx}" cy="442" rx="${Math.max(bw, gap + lw) + 28}" ry="12" fill="rgba(0,0,0,.16)"/>`;
+  // legs + shoes
+  s += `<g filter="url(#ol)">`;
+  for (const d of [-1, 1]) {
+    const lx = cx + d * gap - lw / 2;
+    s += `<rect x="${lx}" y="${hy - 10}" width="${lw}" height="${426 - hy}" rx="${lw / 2.4}" fill="${SL}"/>`;
+  }
+  s += `</g><g filter="url(#ol)">`;
+  for (const d of [-1, 1]) {
+    const sx = cx + d * (gap + 6);
+    s += `<path d="M${sx - lw / 2 - 12},436 Q${sx - lw / 2 - 12},418 ${sx},418 Q${sx + lw / 2 + 14},418 ${sx + lw / 2 + 14},436 Z" fill="${L.shoe}"/>`;
+  }
+  s += `</g>`;
+  for (const d of [-1, 1]) {
+    const sx = cx + d * (gap + 6);
+    s += `<rect x="${sx - lw / 2 - 12}" y="431" width="${lw + 26}" height="5" fill="rgba(0,0,0,.18)"/>`;
+    s += line(`M${sx - 6},425 l8,0 M${sx - 4},429 l8,0`, 2, 'rgba(255,255,255,.7)');
+  }
+  // shorts
+  s += `<g filter="url(#ol)"><path d="M${cx - hw - 6},${hy - 16} L${cx + hw + 6},${hy - 16} L${cx + gap + lw / 2 + 4},${hy + 34} L${cx + 4},${hy + 34} L${cx},${hy + 14} L${cx - 4},${hy + 34} L${cx - gap - lw / 2 - 4},${hy + 34} Z" fill="${PA}"/></g>`;
+  // torso group: shoulders, neck, tank top, belly
+  const tY = sy - 10;
+  s += `<g filter="url(#ol)">`;
+  s += `<rect x="${cx - 14 - f * 10}" y="${hcy + hr - 16}" width="${28 + f * 20}" height="${sy - hcy - hr + 26}" fill="${SL}"/>`;
+  for (const d of [-1, 1]) s += `<circle cx="${cx + d * (sw - 8)}" cy="${sy + 6}" r="${armT / 2 + 5}" fill="${SK}"/>`;
+  s += `<path d="M${cx - sw + 14},${tY} Q${cx - sw - 2},${tY + 4} ${cx - sw},${tY + 22} C${cx - bw},${tY + 50} ${cx - bw},${hy - 30} ${cx - hw},${hy - 4} L${cx + hw},${hy - 4} C${cx + bw},${hy - 30} ${cx + bw},${tY + 50} ${cx + sw},${tY + 22} Q${cx + sw + 2},${tY + 4} ${cx + sw - 14},${tY} Z" fill="${SH}"/>`;
+  s += `</g>`;
+  s += `<ellipse cx="${cx}" cy="${tY + 2}" rx="${20 + f * 8}" ry="${15 + f * 4}" fill="${SK}"/>`;
+  s += line(`M${cx - 20 - f * 8},${tY + 2} A${20 + f * 8},${15 + f * 4} 0 0 0 ${cx + 20 + f * 8},${tY + 2}`, 3, OL);
+  // shirt hem stripe
+  s += line(`M${cx - hw + 4},${hy - 14} L${cx + hw - 4},${hy - 14}`, 4, 'rgba(255,255,255,.45)');
+  // belly
+  const bel = f + b * .5;
+  if (bel > .04) {
+    const brx = 18 + f * 130 + b * 48, bry = 14 + f * 78 + b * 40, bcy = 300 + f * 14;
+    s += `<ellipse cx="${cx}" cy="${bcy}" rx="${brx}" ry="${bry}" fill="${BE}"/>`;
+    s += line(`M${cx - brx * .8},${bcy + bry * .55} Q${cx},${bcy + bry * 1.05} ${cx + brx * .8},${bcy + bry * .55}`, 3, 'rgba(58,42,34,.35)');
+    s += `<ellipse cx="${cx - 12 - f * 30}" cy="${284 - f * 10}" rx="${6 + f * 18 + b * 8}" ry="${4 + f * 10 + b * 5}" fill="rgba(255,255,255,.32)"/>`;
+  }
+  if (f > .32) {
+    const orx = bw * .72, ory = 14 + f * 30;
+    s += `<g filter="url(#ol)"><path d="M${cx - orx},${hy - 8} A${orx},${ory} 0 0 0 ${cx + orx},${hy - 8} Z" fill="${SK}"/></g>`;
+    s += `<ellipse cx="${cx}" cy="${hy - 8 + ory * .45}" rx="4" ry="5" fill="rgba(120,60,30,.55)"/>`;
+  }
+  // muscle lines on chest / abs
+  if (m > .4 && f < .35) {
+    const a = Math.min(1, (m - .4) * 2.2) * (1 - f * 2.5);
+    const c = `rgba(0,0,0,${.28 * a})`;
+    s += line(`M${cx - 30},${tY + 46} Q${cx - 16},${tY + 56} ${cx - 3},${tY + 46}`, 3, c) + line(`M${cx + 3},${tY + 46} Q${cx + 16},${tY + 56} ${cx + 30},${tY + 46}`, 3, c);
+    if (m > .6 && f < .15) for (let r = 0; r < 3; r++) {
+      const y = tY + 72 + r * 20;
+      s += line(`M${cx - 16},${y} h10 M${cx + 6},${y} h10`, 3, c);
+    }
+  }
+  // arms (each arm its own outlined group)
+  if (!p.bed) for (const d of [-1, 1]) {
+    const x1 = cx + d * (sw - 6), y1 = sy + 8, x2 = cx + d * handX, y2 = handY;
+    s += `<g filter="url(#ol)"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${L.skin}" stroke-width="${armT}" stroke-linecap="round"/>`;
+    let bx, by;
+    if (m > .15) {
+      bx = x1 + (x2 - x1) * .35 + d * m * 5; by = y1 + (y2 - y1) * .35;
+      s += `<circle cx="${bx}" cy="${by}" r="${bicep}" fill="${SK}"/>`;
+    }
+    s += `<circle cx="${x2}" cy="${y2 + 4}" r="${armT / 2 + 5}" fill="${SK}"/></g>`;
+    if (m > .45) s += line(`M${bx - d * bicep * .2},${by - bicep * .7} q${d * bicep * .7},${bicep * .3} ${d * bicep * .5},${bicep * 1.1}`, 2.5, 'rgba(0,0,0,.2)');
+    s += line(`M${x2 - d * 4},${y2 + 8} l${d * 6},2`, 2.5, 'rgba(58,42,34,.45)');
+  }
+  // head group
+  s += `<g filter="url(#ol)">`;
+  if (L.style === 'pony') s += `<ellipse cx="${cx + hr * .95}" cy="${hcy + 10}" rx="${18 + f * 4}" ry="42" fill="${HA}" transform="rotate(-18 ${cx + hr * .95} ${hcy + 10})"/>`;
+  s += `<circle cx="${cx - hr + 2}" cy="${hcy + 6}" r="11" fill="${SK}"/><circle cx="${cx + hr - 2}" cy="${hcy + 6}" r="11" fill="${SK}"/>`;
+  s += `<circle cx="${cx}" cy="${hcy}" r="${hr}" fill="${SK}"/>`;
+  s += `</g>`;
+  s += line(`M${cx - hr + 1},${hcy + 1} q-4,5 0,10`, 2.5, 'rgba(58,42,34,.4)') + line(`M${cx + hr - 1},${hcy + 1} q4,5 0,10`, 2.5, 'rgba(58,42,34,.4)');
+  if (f > .45) s += line(`M${cx - 30 - f * 10},${hcy + hr - 8} Q${cx},${hcy + hr + 14 + f * 10} ${cx + 30 + f * 10},${hcy + hr - 8}`, 3, 'rgba(120,60,30,.4)');
+  // hair
+  s += `<g filter="url(#ol)">`;
+  if (L.style === 'spiky') {
+    s += `<path d="M${cx - hr},${hcy - 6} Q${cx - hr + 4},${hcy - hr - 6} ${cx},${hcy - hr - 4} Q${cx + hr - 4},${hcy - hr - 6} ${cx + hr},${hcy - 6} L${cx + hr - 10},${hcy - 22} L${cx + 26},${hcy - 30} L${cx + 14},${hcy - 18} L${cx - 4},${hcy - 34} L${cx - 14},${hcy - 20} L${cx - 34},${hcy - 30} L${cx - hr + 10},${hcy - 18} Z" fill="${HA}"/>`;
+    s += `<path d="M${cx - 16},${hcy - hr - 2} l6,-18 l10,16 l8,-20 l8,20 l10,-14 l2,16 Z" fill="${HA}"/>`;
+  } else if (L.style === 'pony') {
+    s += `<path d="M${cx - hr - 2},${hcy + 8} Q${cx - hr - 6},${hcy - hr - 10} ${cx},${hcy - hr - 6} Q${cx + hr + 6},${hcy - hr - 10} ${cx + hr + 2},${hcy + 8} Q${cx + hr - 8},${hcy - 26} ${cx + 10},${hcy - 30} Q${cx - 30},${hcy - 34} ${cx - hr - 2},${hcy + 8} Z" fill="${HA}"/>`;
+    s += `<circle cx="${cx + hr * .78}" cy="${hcy - hr * .62}" r="11" fill="#ef5b3f"/><circle cx="${cx + hr * .78 + 12}" cy="${hcy - hr * .62 - 6}" r="8" fill="#ef5b3f"/>`;
+  } else {
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI * (1.02 + i * .12);
+      s += `<circle cx="${cx + Math.cos(a) * (hr - 6)}" cy="${hcy + Math.sin(a) * (hr - 6) + 4}" r="17" fill="${HA}"/>`;
+    }
+    s += `<ellipse cx="${cx}" cy="${hcy - hr + 10}" rx="${hr - 10}" ry="20" fill="${HA}"/>`;
+  }
+  s += `</g>`;
+  s += line(`M${cx - hr * .45},${hcy - hr * .72} q${hr * .25},-10 ${hr * .5},-6`, 4, 'rgba(255,255,255,.35)');
+  // face
+  const ey = hcy + 4, ex = 21 + f * 4;
+  const browY = ey - 18 - (f > .3 ? -2 : 0);
+  for (const d of [-1, 1]) s += line(f > .3 ? `M${cx + d * ex - 9},${browY - d * 2} l18,${d * 4}` : `M${cx + d * ex - 9},${browY + 2} q9,-6 18,0`, 3.5, OL);
+  if (p.sleep > .5) {
+    for (const d of [-1, 1]) s += line(`M${cx + d * ex - 9},${ey} q9,7 18,0`, 4, OL);
+  } else {
+    for (const d of [-1, 1]) {
+      s += `<ellipse cx="${cx + d * ex}" cy="${ey}" rx="8" ry="10" fill="#fff" stroke="${OL}" stroke-width="2"/>`;
+      s += `<ellipse cx="${cx + d * ex + 1}" cy="${ey + 1}" rx="5.5" ry="7.5" fill="#2b2522"/><circle cx="${cx + d * ex + 3}" cy="${ey - 3}" r="2.4" fill="#fff"/><circle cx="${cx + d * ex - 1}" cy="${ey + 4}" r="1.1" fill="#fff"/>`;
+    }
+  }
+  s += line(`M${cx - 3},${ey + 14} q4,4 7,0`, 2.5, 'rgba(120,60,30,.6)');
+  s += `<circle cx="${cx - 36 - f * 6}" cy="${ey + 18}" r="${9 + f * 7}" fill="rgba(239,91,63,.3)"/><circle cx="${cx + 36 + f * 6}" cy="${ey + 18}" r="${9 + f * 7}" fill="rgba(239,91,63,.3)"/>`;
+  const my = hcy + 30 + f * 4;
+  if (p.chew) {
+    s += `<ellipse cx="${cx}" cy="${my}" rx="12" ry="${p.chew > 1 ? 4 : 10}" fill="#7a2a1f" stroke="${OL}" stroke-width="2.5"/>`;
+  } else if (p.sleep > .5) {
+    s += `<ellipse cx="${cx}" cy="${my}" rx="6" ry="5" fill="#7a2a1f" stroke="${OL}" stroke-width="2"/>`;
+  } else {
+    const mood = p.puff ? 2 : th >= .5 ? -1 : f < .08 ? 1 : f < .3 ? 0 : -1;
+    if (mood === 2) s += `<ellipse cx="${cx}" cy="${my + 2}" rx="9" ry="8" fill="#7a2a1f" stroke="${OL}" stroke-width="2.5"/>`;
+    else if (mood === 1) s += `<path d="M${cx - 16},${my - 4} Q${cx},${my + 15} ${cx + 16},${my - 4} Z" fill="#7a2a1f" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/><path d="M${cx - 12},${my - 3} L${cx + 12},${my - 3} L${cx + 10},${my + 1} L${cx - 10},${my + 1} Z" fill="#fff"/><ellipse cx="${cx}" cy="${my + 6}" rx="6" ry="3" fill="#ef7a6a"/>`;
+    else if (mood === 0) s += line(`M${cx - 12},${my} q12,6 24,0`, 4, '#7a2a1f');
+    else s += line(`M${cx - 14},${my + 6} Q${cx},${my - 6} ${cx + 14},${my + 6}`, 4, '#7a2a1f');
+  }
+  if ((f > .6 && p.sleep < .5) || p.sweat) s += `<path d="M${cx + hr - 14},${hcy - 30} q7,13 0,19 q-7,-6 0,-19" fill="#7cc8ff" stroke="${OL}" stroke-width="2"/>`;
+  if (p.sweat) s += `<path d="M${cx - hr + 10},${hcy - 18} q6,11 0,16 q-6,-5 0,-16" fill="#7cc8ff" stroke="${OL}" stroke-width="2"/>`;
+  const grow = 1 + (p.h || 0) * .22;
+  const ext = p.bed ? bw : Math.max(bw, handX + armT / 2 + 6, gap + lw / 2 + 26);
+  const sc = grow * Math.min(1, 292 / (ext * grow));
+  lastScale = sc;
+  const g = `<g transform="translate(200 440) scale(${sc}) translate(-200 -440)">${s}</g>`;
+  if (p.raw) return g;
+  return `<svg viewBox="-100 -70 600 530" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name[lang]}">${g}</svg>`;
+}
+
+/* ================= screens ================= */
+function langToggle() {
+  return `<div class="lang" role="group" aria-label="Language 语言">
+    <button data-lang="zh" aria-pressed="${lang === 'zh'}">中文</button>
+    <button data-lang="en" aria-pressed="${lang === 'en'}">EN</button></div>`;
+}
+function bindLang(root) {
+  root.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+    if (busy) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem('he-lang', lang); } catch (e) {}
+    render();
+  });
+}
+
+const BG_FOODS = ['🥦','🥕','🍎','🍌','🍇','🍓','🍉','🍊','🥬','🍅','🥑','🫐','🍍','🥝','🌽','🍐','🍑','🍒','🥒','🫑','🍆','🥭','🍋','🐟','🥚','🥛','🌰','🍠','🍄','🫘'];
+function renderCover() {
+  let foods = '';
+  const cols = 8, rows = 7;
+  let k = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = (c + .5) / cols * 100 + (Math.sin(k * 7.1) * 4);
+    const y = (r + .5) / rows * 100 + (Math.cos(k * 3.3) * 4);
+    const size = 2.2 + ((k * 37) % 10) / 4;
+    const rot = ((k * 53) % 60) - 30;
+    foods += `<span style="left:${x}%;top:${y}%;font-size:${size}rem;--r:${rot}deg;animation-delay:${-(k % 6)}s;transform:translate(-50%,-50%)">${BG_FOODS[k % BG_FOODS.length]}</span>`;
+    k++;
+  }
+  app.innerHTML = `<section class="screen" id="cover">
+    <div id="foodbg" aria-hidden="true">${foods}</div>
+    <div class="cover-top">${langToggle()}<span class="tag">Language</span></div>
+    <div class="title-card">
+      <h1 class="title">Healthy<br><span class="e2">Eating</span></h1>
+      <div class="subtitle">${t('subtitle')}</div>
+      <div class="cover-note">${t('coverNote')}</div>
+      <button class="btn red" id="startBtn" style="font-size:1.6rem;margin-top:6px">${t('start')}</button>
+    </div></section>`;
+  bindLang(app);
+  $('#startBtn').onclick = () => { S.screen = 'select'; render(); };
+}
+
+function renderSelect() {
+  const base = visFrom(80, 20, 0, 140);
+  app.innerHTML = `<section class="screen" id="select">
+    <button class="iconbtn back" id="backBtn">${t('back')}</button>
+    <h2>${t('pick')}</h2><p>${t('pickSub')}</p>
+    <div class="picks">${Object.keys(LOOKS).map(k => `<button class="pick" data-look="${k}">${charSVG(base, k)}<b>${LOOKS[k].name[lang]}</b></button>`).join('')}</div>
+  </section>`;
+  $('#backBtn').onclick = () => { S.screen = 'cover'; render(); };
+  app.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { newGame(b.dataset.look); });
+}
+
+function newGame(look) {
+  Object.assign(S, { screen:'play', look, day:1, meal:0, weight:80, muscle:20, height:140, bloat:0, pendW:0, pendM:0, pendH:0,
+    exDone:false, inBed:false, todayJunk:0, todayHealthy:0, yJunk:0, plate:[], cat:'all', q:'' });
+  vis = { ...visFrom(80, 20, 0, 140), sleep:0, chew:0 };
+  busy = false;
+  render();
+}
+
+let busy = false;
+function renderPlay() {
+  let stars = '';
+  for (let i = 0; i < 40; i++) stars += `<i style="left:${(i * 37) % 100}%;top:${(i * 23) % 58}%;transition-delay:${(i % 8) * .15}s"></i>`;
+  app.innerHTML = `<section class="screen" id="play">
+    <div class="sky day"></div><div class="sky night"></div>
+    <div class="sun"></div><div class="moon"></div><div class="stars">${stars}</div>
+    <svg class="hills" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,120 C180,40 320,60 480,110 C640,160 800,60 1000,100 L1000,300 L0,300 Z" fill="rgba(80,160,80,.35)"/>
+    </svg>
+    <div class="hud">
+      <div class="wcard" aria-live="polite">
+        <div class="lbl">${t('weight')}</div>
+        <div class="num"><span id="wnum">${fmtW(S.weight)}</span><small>${t('unit')}</small></div>
+        <span class="chip" id="wchip"></span>
+        <div class="range">${t('range')}</div>
+        <div class="range" id="hline"></div>
+      </div>
+      <div class="daybox"><div class="d" id="dayLbl"></div><div class="meals" id="mealsLbl"></div></div>
+      <div class="hud-right">${langToggle()}<button class="iconbtn" id="homeBtn">${t('menu')}</button></div>
+    </div>
+    <div class="stagewrap" id="stage">
+      <div id="hero"></div>
+      <div id="bed" hidden></div>
+      <aside class="advice" id="advice"></aside>
+    </div>
+    <div class="nightlabel" id="nightLbl"></div>
+    <div class="bottombar">
+      <button class="btn orange feed" id="exBtn"></button>
+      <button class="btn feed" id="feedBtn"></button>
+    </div>
+  </section>`;
+  bindLang(app);
+  $('#homeBtn').onclick = () => { if (busy) return; S.screen = 'cover'; render(); };
+  $('#feedBtn').onclick = async () => {
+    if (busy) return;
+    if (S.weight >= 150) { busy = true; updateHud(); await complainFull(1500); busy = false; updateHud(); }
+    openMenu();
+  };
+  $('#exBtn').onclick = () => { if (busy) return; if (S.exDone) { toast(t('exDone')); return; } openExercise(); };
+  updateHud(); drawHero(); updateAdvice();
+}
+function updateHud() {
+  const [st, col] = status(S.weight);
+  $('#wnum').textContent = fmtW(S.weight);
+  const chip = $('#wchip'); chip.textContent = t('status.' + st); chip.style.background = col;
+  $('#hline').textContent = `${t('height')} ${Math.round(S.height)} cm`;
+  $('#dayLbl').textContent = t('day', { d: Math.min(S.day, 10) }) + ' / 10';
+  $('#mealsLbl').innerHTML = t('meals').map((m, i) => `<span class="${i < S.meal ? 'done' : i === S.meal ? 'now' : ''}">${m}</span>`).join('');
+  const fb = $('#feedBtn');
+  fb.textContent = '🍽️ ' + t('feed', { who: who(), meal: t('meals')[Math.min(S.meal, 2)] });
+  fb.disabled = busy;
+  const eb = $('#exBtn');
+  eb.textContent = '🏃 ' + t('exercise');
+  eb.disabled = busy;
+  eb.style.opacity = S.exDone ? .5 : '';
+}
+function drawHero() {
+  if (S.inBed) { const b = $('#bed'); if (b) b.innerHTML = bedSVG(vis, S.look); }
+  else { const h = $('#hero'); if (h) h.innerHTML = charSVG(vis, S.look); }
+}
+function updateAdvice() {
+  const a = t('adv'), w = S.weight, out = [];
+  if (S.day === 1 && S.meal === 0) out.push(a.start);
+  if (w >= 172) out.push(a.danger);
+  else if (w > 160) out.push(a.obese);
+  else if (w > 140) out.push(a.over);
+  else if (w < 55) out.push(a.starve);
+  else if (w < 60) out.push(a.thin);
+  if (S.bloat > .35) out.push(a.bloat);
+  else if (S.meal === 0 && S.yJunk >= 3) out.push(a.junkY);
+  if (w > 140 && !S.exDone) out.push(a.ex);
+  if (out.length < 2) out.push([a.breakfast, a.lunch, a.dinner][Math.min(S.meal, 2)]);
+  if (out.length < 2) out.push(S.muscle >= 60 ? a.strong : a.weak);
+  if (S.day === 10 && S.meal === 0) out.unshift(a.lastDay);
+  $('#advice').innerHTML = `<h3>${t('advisor')}</h3>` + out.slice(0, 2).map(x => `<p>${x.replace(/\{who\}/g, who())}</p>`).join('');
+}
+
+/* ================= bed scene: character lying under a blanket ================= */
+function bedSVG(p, look) {
+  const body = charSVG({ ...p, sleep: 1, pose: null, raw: true, bed: true }, look);
+  const S2 = lastScale;
+  const hcy = 128 - p.f * 4;
+  const tx = 130 - .8 * (440 - (440 - hcy) * S2);
+  const feetX = tx + .8 * 440;
+  const neckX = tx + .8 * (440 - (440 - 200) * S2);
+  const bw = 42 + p.f * 150 + p.b * 44 - p.th * 16;
+  const halfW = .8 * S2 * (bw + 12);
+  const top = 230 - halfW - 6;
+  const end = Math.max(420, feetX + 70);
+  const vbTop = Math.min(30, top - 20);
+  return `<svg viewBox="0 ${vbTop} ${end + 50} ${360 - vbTop}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="bed">
+    <g filter="url(#ol)">
+      <rect x="22" y="120" width="34" height="230" rx="12" fill="#b9814f"/>
+      <rect x="40" y="258" width="${end - 40}" height="62" rx="14" fill="#fffdf7"/>
+      <rect x="40" y="306" width="${end - 40}" height="30" rx="8" fill="#9b6a3e"/>
+    </g>
+    <g filter="url(#ol)"><ellipse cx="112" cy="240" rx="66" ry="32" fill="#ffffff"/></g>
+    <clipPath id="bedclip"><rect x="0" y="-400" width="2000" height="722"/></clipPath>
+    <g clip-path="url(#bedclip)"><g transform="translate(${tx},390) scale(.8) rotate(-90)">${body}</g></g>
+    <g filter="url(#ol)">
+      <path d="M${neckX - 6},330 C${neckX - 10},${230 - halfW * .4} ${neckX + 12},${top} ${neckX + 60},${top} L${feetX - 50},${top} C${feetX + 6},${top} ${feetX + 16},${230 - halfW * .3} ${feetX + 22},330 Z" fill="#7cb7e8"/>
+    </g>
+    <path d="M${neckX - 3},328 C${neckX - 7},${230 - halfW * .4} ${neckX + 12},${top + 3} ${neckX + 40},${top + 3} L${neckX + 40},328 Z" fill="#ffffff" opacity=".9"/>
+    ${[0, 1, 2, 3].map(i => `<circle cx="${neckX + 70 + i * (feetX - neckX - 100) / 4}" cy="${(top + 322) / 2 + (i % 2 ? 18 : -10)}" r="10" fill="#ffd46b" opacity=".85"/>`).join('')}
+    <g filter="url(#ol)"><rect x="${end - 8}" y="200" width="30" height="150" rx="10" fill="#b9814f"/></g>
+  </svg>`;
+}
+
+/* ================= food menu ================= */
+function openMenu() {
+  S.plate = []; S.q = ''; S.cat = 'all';
+  const el = document.createElement('div');
+  el.className = 'sheet'; el.id = 'sheet';
+  el.innerHTML = `<div class="panel" role="dialog" aria-modal="true">
+    <header><h2>${t('menuTitle', { meal: t('meals')[S.meal] })}</h2><span class="sub">${t('max')}</span>
+      <button class="x" id="closeMenu" aria-label="Close">✕</button></header>
+    <div class="searchrow"><input id="q" type="search" autocomplete="off" placeholder="${t('search')}" aria-label="${t('search')}"></div>
+    <div class="cats" id="cats"></div>
+    <div class="count" id="count"></div>
+    <div class="grid" id="grid"></div>
+    <div class="plate"><div class="slots" id="slots"></div><button class="btn red" id="eatBtn">${t('eat')}</button></div>
+  </div>`;
+  $('#play').appendChild(el);
+  el.addEventListener('click', e => { if (e.target === el) closeMenu(); });
+  $('#closeMenu').onclick = closeMenu;
+  $('#q').addEventListener('input', e => { S.q = e.target.value.trim(); renderGrid(); });
+  $('#eatBtn').onclick = () => { if (S.plate.length) eat(); };
+  renderCats(); renderGrid(); renderPlate();
+}
+function closeMenu() { $('#sheet')?.remove(); }
+function renderCats() {
+  $('#cats').innerHTML = CATS.map(c => `<button data-cat="${c}" aria-pressed="${S.cat === c && !S.q}">${CAT_ICON[c]} ${t('cats.' + c)}</button>`).join('');
+  $('#cats').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+    S.cat = b.dataset.cat; S.q = ''; $('#q').value = ''; renderCats(); renderGrid(); $('#grid').scrollTop = 0;
+  });
+}
+function renderGrid() {
+  const q = S.q.toLowerCase();
+  let list;
+  if (q) {
+    list = FOODS.filter(f => f.zh.includes(S.q) || f.en.toLowerCase().includes(q) || T.zh.cats[f.cat].includes(S.q) || T.en.cats[f.cat].toLowerCase().includes(q));
+  } else list = S.cat === 'all' ? FOODS : FOODS.filter(f => f.cat === S.cat);
+  if (q) $('#cats').querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  $('#count').textContent = t('found', { n: list.length });
+  $('#grid').innerHTML = list.length
+    ? list.map(f => `<button class="food" data-id="${f.id}"><span class="em">${f.em}</span><span class="nm">${fname(f)}</span></button>`).join('')
+    : `<div class="empty">${t('none')}</div>`;
+  $('#grid').querySelectorAll('.food').forEach(b => b.onclick = () => addFood(b.dataset.id));
+}
+function addFood(id) {
+  if (S.plate.length >= 3) { toast(t('plateFull')); return; }
+  const f = FOODS.find(x => x.id === id);
+  S.plate.push(f); renderPlate();
+  toast(f.em + ' ' + fname(f) + ' · ' + t('hint.' + f.type));
+}
+function renderPlate() {
+  let h = '';
+  for (let i = 0; i < 3; i++) {
+    const f = S.plate[i];
+    h += f ? `<button class="slot full" data-i="${i}" aria-label="${fname(f)}">${f.em}</button>` : `<span class="slot"></span>`;
+  }
+  if (!S.plate.length) h += `<span class="hint">${t('plateHint')}</span>`;
+  $('#slots').innerHTML = h;
+  $('#slots').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { S.plate.splice(+b.dataset.i, 1); renderPlate(); });
+  $('#eatBtn').disabled = !S.plate.length;
+}
+let toastTimer;
+function toast(msg) {
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  ($('#sheet') || app).appendChild(el);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 2400);
+}
+
+/* ================= exercise ================= */
+const LV_COL = ['', '#5aa9e6', '#f39a2b', '#d6452b'];
+function openExercise() {
+  const el = document.createElement('div');
+  el.className = 'sheet'; el.id = 'sheet';
+  el.innerHTML = `<div class="panel" role="dialog" aria-modal="true" style="height:auto;max-height:80%">
+    <header><h2>${t('exTitle')}</h2><span class="sub">${t('exSub')}</span>
+      <button class="x" id="closeMenu" aria-label="Close">✕</button></header>
+    <div class="grid exlist">${EXERCISES.map((x, i) => `<button class="food" data-ex="${i}"><span class="em">${x.em}</span><span class="nm">${lang === 'zh' ? x.zh : x.en}</span><span class="lv" style="background:${LV_COL[x.lv]}">${t('lv')[x.lv]}</span></button>`).join('')}</div>
+  </div>`;
+  $('#play').appendChild(el);
+  el.addEventListener('click', e => { if (e.target === el) closeMenu(); });
+  $('#closeMenu').onclick = closeMenu;
+  el.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => doExercise(EXERCISES[+b.dataset.ex]));
+}
+async function doExercise(x) {
+  closeMenu();
+  busy = true; updateHud();
+  const e = EX_EFFECT[x.lv];
+  S.pendW += e.w * (S.weight > 140 ? 1.5 : 1);
+  S.pendM += e.m;
+  S.bloat = clamp(S.bloat - .15, 0, 1);
+  S.exDone = true;
+  const hero = $('#hero'), r = hero.getBoundingClientRect(), ar = app.getBoundingClientRect();
+  const big = document.createElement('div'); big.className = 'exbig'; big.textContent = x.em;
+  big.style.left = (r.right - ar.left - r.width * .12) + 'px'; big.style.top = (r.top - ar.top + r.height * .35) + 'px';
+  app.appendChild(big);
+  const lbl = $('#nightLbl'); lbl.textContent = t('exing', { name: lang === 'zh' ? x.zh : x.en }); lbl.style.color = 'var(--ink)'; lbl.style.textShadow = '0 2px 0 #fff'; lbl.classList.add('show');
+  hero.classList.add('hop'); vis.sweat = 1; vis.pose = 'flex';
+  for (let i = 0; i < 6; i++) { vis.pose = i % 2 ? 'flex' : null; drawHero(); await sleepMs(400); }
+  await tween({ b: S.bloat }, 300);
+  hero.classList.remove('hop'); vis.sweat = 0; vis.pose = null; drawHero();
+  big.remove(); lbl.classList.remove('show'); lbl.style.color = ''; lbl.style.textShadow = '';
+  sparkle(4);
+  toast(t('exAfter'));
+  busy = false; updateHud(); updateAdvice();
+}
+
+/* ================= eating ================= */
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+function vbPoint(vx, vy) {
+  // character coords -> position inside #app (viewBox -100 -70 600 530, height scale around feet)
+  const svg = $('#hero svg'); const r = svg.getBoundingClientRect(); const ar = app.getBoundingClientRect();
+  const sc = lastScale;
+  const x = 200 + (vx - 200) * sc, y = 440 + (vy - 440) * sc;
+  const k = Math.min(r.width / 600, r.height / 530);
+  const ox = r.left + (r.width - 600 * k) / 2 - ar.left, oy = r.top + (r.height - 530 * k) / 2 - ar.top;
+  return { x: ox + (x + 100) * k, y: oy + (y + 70) * k };
+}
+const mouthPoint = () => vbPoint(200, 128 - vis.f * 4 + 30);
+async function eat() {
+  const plate = S.plate.slice();
+  closeMenu();
+  busy = true; updateHud();
+  const w0 = S.weight;
+  let capLeft = MEAL_CAP(plate);
+  for (const f of plate) {
+    const e = EFFECT[f.type];
+    const now = Math.min(Math.max(e.w, 0) * .5, capLeft);
+    capLeft -= now;
+    S.weight += now; S.pendW += e.w - now; S.pendM += e.m * .6; S.pendH += e.h || 0;
+    S.bloat = clamp(S.bloat + (e.bloat || 0), 0, 1);
+    if (JUNK(f.type)) S.todayJunk++;
+    if (HEALTHY(f.type)) S.todayHealthy++;
+    await flyFood(f.em);
+    await chew();
+    if (HEALTHY(f.type)) sparkle(7);
+    await tween({ b: S.bloat }, 450);
+    updateHud(); bumpW();
+  }
+  S.meal++; S.exDone = false;
+  updateHud(); updateAdvice();
+  const dW = fmtW(S.weight) - fmtW(w0);
+  if (dW > 0) toast(t('mealW', { x: dW }));
+  if (S.weight + S.pendW >= 150) await complainFull(1800);
+  if (S.meal >= 3) { await sleepMs(700); await night(); }
+  else { busy = false; updateHud(); }
+}
+function bumpW() {
+  const el = $('#wnum'); if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', color: 'var(--tomato)' }, { transform: 'scale(1)' }], { duration: 450 });
+}
+function sparkle(n) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = $('#hero').getBoundingClientRect(), ar = app.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div'); s.className = 'spark';
+    s.textContent = i % 3 ? '✨' : '⭐';
+    const ang = (i / n) * Math.PI * 2 + Math.random() * .5;
+    s.style.left = (r.left - ar.left + r.width / 2 + Math.cos(ang) * r.width * (.28 + Math.random() * .12) - 14) + 'px';
+    s.style.top = (r.top - ar.top + r.height * .5 + Math.sin(ang) * r.height * (.36 + Math.random() * .1) - 14) + 'px';
+    s.style.animationDelay = (i * .07) + 's';
+    app.appendChild(s);
+    setTimeout(() => s.remove(), 1400);
+  }
+}
+function flyFood(em) {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'fly'; el.textContent = em;
+    app.appendChild(el);
+    const ar = app.getBoundingClientRect();
+    const start = { x: ar.width / 2, y: ar.height - 80 };
+    const end = mouthPoint();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const anim = el.animate([
+      { transform: `translate(${start.x - 24}px,${start.y - 24}px) scale(1.2)` },
+      { transform: `translate(${(start.x + end.x) / 2 - 24}px,${Math.min(start.y, end.y) - 120}px) scale(1.1)`, offset: .55 },
+      { transform: `translate(${end.x - 24}px,${end.y - 24}px) scale(.3)`, opacity: .2 }
+    ], { duration: reduce ? 10 : 650, easing: 'ease-in' });
+    anim.onfinish = () => { el.remove(); res(); };
+  });
+}
+async function chew() {
+  for (let i = 0; i < 3; i++) {
+    vis.chew = 1; drawHero(); await sleepMs(110);
+    vis.chew = 2; drawHero(); await sleepMs(110);
+  }
+  vis.chew = 0; drawHero();
+}
+function tween(target, ms) {
+  return new Promise(res => {
+    const from = { ...vis }; const t0 = performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1;
+    function step(now) {
+      const k = clamp((now - t0) / ms, 0, 1); const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      for (const key in target) vis[key] = from[key] + (target[key] - from[key]) * e;
+      drawHero();
+      if (k < 1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ================= night: dusk -> bed -> body changes under the blanket -> sunrise -> wake up ================= */
+function say(text) {
+  const st = $('#stage'), r = $('#hero').getBoundingClientRect(), sr = st.getBoundingClientRect();
+  const top = vbPoint(200, 128 - vis.f * 4 - 80);
+  const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
+  el.style.left = (r.left - sr.left + r.width / 2) + 'px';
+  el.style.top = Math.max(0, top.y - (sr.top - app.getBoundingClientRect().top) - 40) + 'px';
+  st.appendChild(el);
+  return el;
+}
+async function night() {
+  const play = $('#play');
+  const oldW = S.weight, oldM = S.muscle, oldH = S.height;
+  const newW = clamp(S.weight + S.pendW - METABOLISM, 30, 999);
+  const newM = clamp(S.muscle + S.pendM - (S.todayHealthy === 0 ? 3 : 0), 0, 100);
+  const newH = clamp(S.height + S.pendH + Math.max(0, S.pendW) * .08, 140, 180);
+  const lbl = $('#nightLbl');
+  lbl.textContent = t('night', { d: S.day }) + ' 🌙'; lbl.classList.add('show');
+  play.classList.add('is-night');
+  await sleepMs(1400);
+  // go to bed
+  S.inBed = true; vis.sleep = 1;
+  $('#hero').hidden = true; $('#bed').hidden = false; drawHero();
+  await sleepMs(1200);
+  lbl.classList.remove('show');
+  const br = $('#bed').getBoundingClientRect(), ar = app.getBoundingClientRect();
+  const zs = [];
+  for (let i = 0; i < 3; i++) {
+    const z = document.createElement('div'); z.className = 'zzz'; z.textContent = 'Z';
+    z.style.left = (br.left - ar.left + br.width * .2) + 'px'; z.style.top = (br.top - ar.top + br.height * .3) + 'px';
+    z.style.animationDelay = (i * .7) + 's';
+    app.appendChild(z); zs.push(z);
+  }
+  const target = visFrom(newW, newM, 0, newH);
+  const t0 = performance.now(), dur = 4200;
+  await Promise.all([
+    tween(target, dur),
+    new Promise(res => {
+      (function roll(now) {
+        const k = clamp((now - t0) / dur, 0, 1);
+        $('#wnum').textContent = fmtW(oldW + (newW - oldW) * k);
+        if (k < 1) requestAnimationFrame(roll); else res();
+      })(performance.now());
+    })
+  ]);
+  S.weight = newW; S.muscle = newM; S.height = newH;
+  S.yJunk = S.todayJunk; S.todayJunk = 0; S.todayHealthy = 0;
+  S.pendW = 0; S.pendM = 0; S.pendH = 0; S.bloat = 0; S.meal = 0; S.exDone = false; S.day++;
+  await sleepMs(800);
+  zs.forEach(z => z.remove());
+  // sunrise
+  play.classList.remove('is-night');
+  lbl.textContent = t('morning') + ' ☀️'; lbl.classList.add('show');
+  await sleepMs(1800);
+  // wake up and get out of bed
+  S.inBed = false; vis.sleep = 0;
+  $('#bed').hidden = true; $('#hero').hidden = false; drawHero();
+  lbl.classList.remove('show');
+  updateHud(); updateAdvice();
+  await wakeUpLine();
+  if (S.weight >= 180) return endGame('lose');
+  if (S.weight <= 50) return endGame('starve');
+  if (S.day > 10) return endGame(S.weight >= 60 && S.weight <= 140 ? 'win' : 'meh');
+  morningReport(oldW, oldM, oldH);
+}
+async function complainFull(ms) {
+  const b = say(t('sayFull'));
+  const n = Math.round(ms / 220);
+  for (let i = 0; i < n; i++) { vis.pose = 'rub'; vis.rubK = i % 2; drawHero(); await sleepMs(220); }
+  b.remove(); vis.pose = null; vis.rubK = 0; drawHero();
+}
+async function wakeUpLine() {
+  if (S.weight < 60) {
+    const b = say(t('sayWeak'));
+    await sleepMs(2200);
+    b.remove();
+  } else if (S.weight > 130) {
+    const b = say(t('sayHungry'));
+    for (let i = 0; i < 10; i++) { vis.pose = 'rub'; vis.rubK = i % 2; drawHero(); await sleepMs(220); }
+    b.remove();
+  } else {
+    const b = say(t('sayStrong'));
+    vis.pose = 'flex'; drawHero(); sparkle(6);
+    await sleepMs(2200);
+    b.remove();
+  }
+  vis.pose = null; vis.rubK = 0; drawHero();
+}
+function morningReport(oldW, oldM, oldH) {
+  const dW = fmtW(S.weight) - fmtW(oldW);
+  const dM = S.muscle - oldM;
+  const dH = Math.round((S.height - oldH) * 10) / 10;
+  const wTxt = dW > 0 ? t('wUp', { x: dW }) : dW < 0 ? t('wDown', { x: -dW }) : t('wSame');
+  const wCol = dW > 0 ? 'var(--bad)' : dW < 0 ? 'var(--ok)' : 'var(--muted)';
+  const mTxt = dM >= 3 ? t('mUp') : dM <= -2 ? t('mDown') : t('mSame');
+  showModal(`<div class="big">☀️</div><h2>${t('morning')}</h2>
+    <p class="delta" style="color:${wCol}">${wTxt}</p>
+    <p>${t('nowW', { w: fmtWU(S.weight) })} · ${t('status.' + status(S.weight)[0])}</p>
+    <p>${mTxt}</p>
+    ${dH >= .5 ? `<p>📏 ${t('hUp', { x: dH })}</p>` : ''}
+    <div class="actions"><button class="btn" data-act="close">${t('next', { d: S.day })}</button></div>`, () => { busy = false; updateHud(); });
+}
+function showModal(html, onClose) {
+  const el = document.createElement('div'); el.className = 'modal';
+  el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`;
+  app.appendChild(el);
+  el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const act = b.dataset.act; el.remove();
+    document.querySelector('.confetti')?.remove();
+    if (act === 'close') onClose && onClose();
+    if (act === 'again') newGame(S.look);
+    if (act === 'home') { busy = false; S.screen = 'cover'; render(); }
+  });
+}
+function endGame(kind) {
+  const w = fmtWU(S.weight), wh = who();
+  const map = {
+    win: ['🏆', t('win'), t('winText', { who: wh, w })],
+    lose: ['💥', t('lose'), t('loseText', { who: wh, w })],
+    starve: ['🥺', t('lose'), t('starveText', { who: wh, w })],
+    meh: ['😅', t('meh'), t('mehText', { who: wh, w })]
+  };
+  const [big, h, p] = map[kind];
+  if (kind === 'win') confetti();
+  showModal(`<div class="big">${big}</div><h2>${h}</h2><p>${p}</p>
+    <div class="actions"><button class="btn red" data-act="again">${t('again')}</button><button class="btn ghost" data-act="home">${t('home')}</button></div>`);
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('div'); c.className = 'confetti';
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('span');
+    s.textContent = BG_FOODS[i % BG_FOODS.length];
+    s.style.left = Math.random() * 100 + '%';
+    s.style.animationDuration = (2.5 + Math.random() * 2.5) + 's';
+    s.style.animationDelay = Math.random() * 1.5 + 's';
+    c.appendChild(s);
+  }
+  app.appendChild(c);
+}
+
+/* ================= router ================= */
+function render() {
+  if (S.screen === 'cover') renderCover();
+  else if (S.screen === 'select') renderSelect();
+  else renderPlay();
+}
+render();
+</script>
+
+</body>
+</html>
